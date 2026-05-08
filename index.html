@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BlockTix — Web3 Ticketing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --black:   #0a0a0a;
+      --white:   #f0ede6;
+      --cream:   #e8e2d5;
+      --accent:  #c8f026;        /* electric lime */
+      --accent2: #ff4d1c;        /* punch orange   */
+      --mid:     #1c1c1c;
+      --border:  #2e2e2e;
+      --text-dim:#7a7a6e;
+
+      --font-display: 'Bebas Neue', sans-serif;
+      --font-mono:    'DM Mono', monospace;
+      --font-body:    'DM Sans', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--black);
+      color: var(--white);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Noise grain overlay ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 999;
+      opacity: 0.4;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.2rem 2.5rem;
+      border-bottom: 1px solid var(--border);
+      background: rgba(10,10,10,0.85);
+      backdrop-filter: blur(12px);
+    }
+
+    .nav-logo {
+      font-family: var(--font-display);
+      font-size: 1.8rem;
+      letter-spacing: 0.04em;
+      color: var(--white);
+      text-decoration: none;
+    }
+
+    .nav-logo span { color: var(--accent); }
+
+    .nav-links {
+      display: flex;
+      gap: 0.25rem;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-dim);
+      text-decoration: none;
+      padding: 0.5rem 0.9rem;
+      border-radius: 2px;
+      transition: color 0.2s, background 0.2s;
+    }
+
+    .nav-links a:hover {
+      color: var(--white);
+      background: var(--border);
+    }
+
+    .nav-cta {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      background: var(--accent);
+      color: var(--black) !important;
+      padding: 0.55rem 1.1rem !important;
+      border-radius: 2px;
+      font-weight: 500;
+      transition: opacity 0.2s !important;
+    }
+
+    .nav-cta:hover { opacity: 0.85; background: transparent !important; color: var(--accent) !important; }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding-top: 72px;
+      position: relative;
+    }
+
+    .hero-left {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 6rem 3rem 4rem 4rem;
+      border-right: 1px solid var(--border);
+      position: relative;
+    }
+
+    .hero-tag {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--accent);
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      opacity: 0;
+      animation: fadeUp 0.6s ease forwards 0.1s;
+    }
+
+    .hero-tag::before {
+      content: '';
+      width: 28px; height: 1px;
+      background: var(--accent);
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(4rem, 8vw, 7.5rem);
+      line-height: 0.93;
+      letter-spacing: 0.01em;
+      color: var(--white);
+      margin-bottom: 2rem;
+      opacity: 0;
+      animation: fadeUp 0.7s ease forwards 0.25s;
+    }
+
+    .hero-title .line-accent { color: var(--accent); display: block; }
+    .hero-title .line-outline {
+      -webkit-text-stroke: 1px var(--white);
+      color: transparent;
+      display: block;
+    }
+
+    .hero-desc {
+      font-size: 0.95rem;
+      line-height: 1.7;
+      color: var(--text-dim);
+      max-width: 380px;
+      margin-bottom: 2.5rem;
+      opacity: 0;
+      animation: fadeUp 0.7s ease forwards 0.4s;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      opacity: 0;
+      animation: fadeUp 0.7s ease forwards 0.55s;
+    }
+
+    .btn-primary {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      background: var(--accent);
+      color: var(--black);
+      border: none;
+      padding: 0.9rem 2rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 500;
+      transition: transform 0.15s, opacity 0.15s;
+      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+    }
+
+    .btn-primary:hover { transform: translateY(-2px); opacity: 0.88; }
+
+    .btn-secondary {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      background: transparent;
+      color: var(--white);
+      border: 1px solid var(--border);
+      padding: 0.9rem 2rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: border-color 0.2s, color 0.2s;
+      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+    }
+
+    .btn-secondary:hover { border-color: var(--white); color: var(--accent); }
+
+    /* ── HERO RIGHT (ticket visual) ── */
+    .hero-right {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4rem 3rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Glowing blob */
+    .hero-right::before {
+      content: '';
+      position: absolute;
+      width: 500px; height: 500px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(200,240,38,0.08) 0%, transparent 70%);
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .ticket-card {
+      width: 340px;
+      background: var(--mid);
+      border: 1px solid var(--border);
+      position: relative;
+      opacity: 0;
+      animation: fadeIn 1s ease forwards 0.7s;
+      clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+    }
+
+    .ticket-header {
+      background: var(--accent);
+      padding: 1.2rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .ticket-header-label {
+      font-family: var(--font-display);
+      font-size: 1.4rem;
+      color: var(--black);
+      letter-spacing: 0.04em;
+    }
+
+    .ticket-header-token {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--black);
+      opacity: 0.6;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .ticket-body {
+      padding: 1.5rem;
+    }
+
+    .ticket-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 0.7rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .ticket-row:last-child { border-bottom: none; }
+
+    .ticket-label {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-dim);
+    }
+
+    .ticket-value {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--white);
+      text-align: right;
+      max-width: 180px;
+      word-break: break-all;
+    }
+
+    .ticket-value.accent { color: var(--accent); }
+    .ticket-value.dim    { color: var(--text-dim); font-size: 0.65rem; }
+
+    .ticket-divider {
+      position: relative;
+      height: 1px;
+      background: var(--border);
+      margin: 0.5rem 0;
+    }
+
+    .ticket-divider::before,
+    .ticket-divider::after {
+      content: '';
+      position: absolute;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: var(--black);
+      border: 1px solid var(--border);
+      top: 50%; transform: translateY(-50%);
+    }
+
+    .ticket-divider::before { left: -9px; }
+    .ticket-divider::after  { right: -9px; }
+
+    .ticket-barcode {
+      display: flex;
+      gap: 2px;
+      padding: 1rem 1.5rem;
+      align-items: flex-end;
+      height: 56px;
+    }
+
+    .barcode-bar {
+      background: var(--white);
+      flex: 1;
+      opacity: 0.7;
+    }
+
+    .ticket-status {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.6rem 1.5rem 1.2rem;
+    }
+
+    .status-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      animation: pulse 2s infinite;
+    }
+
+    .status-text {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.4; }
+    }
+
+    /* ── SCROLL TICKER ── */
+    .ticker {
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+      padding: 0.75rem 0;
+      background: var(--mid);
+    }
+
+    .ticker-track {
+      display: flex;
+      gap: 0;
+      animation: ticker 18s linear infinite;
+      white-space: nowrap;
+    }
+
+    .ticker-item {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-dim);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    .ticker-item span { color: var(--accent); font-size: 1rem; }
+
+    @keyframes ticker {
+      0%   { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* ── FEATURES GRID ── */
+    .features {
+      padding: 6rem 4rem;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .feature-card {
+      padding: 2.5rem 2rem;
+      border-right: 1px solid var(--border);
+      position: relative;
+      transition: background 0.3s;
+    }
+
+    .feature-card:last-child { border-right: none; }
+
+    .feature-card:hover { background: var(--mid); }
+
+    .feature-num {
+      font-family: var(--font-display);
+      font-size: 3.5rem;
+      color: var(--border);
+      line-height: 1;
+      margin-bottom: 1.5rem;
+      transition: color 0.3s;
+    }
+
+    .feature-card:hover .feature-num { color: var(--accent); }
+
+    .feature-icon {
+      font-size: 1.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .feature-title {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      letter-spacing: 0.03em;
+      color: var(--white);
+      margin-bottom: 0.75rem;
+    }
+
+    .feature-desc {
+      font-size: 0.82rem;
+      line-height: 1.65;
+      color: var(--text-dim);
+    }
+
+    .feature-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      text-decoration: none;
+      margin-top: 1.5rem;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .feature-card:hover .feature-link { opacity: 1; }
+
+    /* ── HOW IT WORKS ── */
+    .how {
+      padding: 6rem 4rem;
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 4rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .how-label {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--accent);
+      margin-bottom: 1rem;
+    }
+
+    .how-heading {
+      font-family: var(--font-display);
+      font-size: clamp(2.5rem, 5vw, 4rem);
+      line-height: 0.95;
+      color: var(--white);
+    }
+
+    .how-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .how-step {
+      display: grid;
+      grid-template-columns: 60px 1fr;
+      gap: 1.5rem;
+      padding: 2rem 0;
+      border-bottom: 1px solid var(--border);
+      position: relative;
+    }
+
+    .how-step:last-child { border-bottom: none; }
+
+    .step-num {
+      font-family: var(--font-display);
+      font-size: 2.2rem;
+      color: var(--border);
+      line-height: 1;
+      padding-top: 0.1rem;
+    }
+
+    .step-content {}
+
+    .step-title {
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      color: var(--white);
+      letter-spacing: 0.03em;
+      margin-bottom: 0.4rem;
+    }
+
+    .step-desc {
+      font-size: 0.82rem;
+      line-height: 1.65;
+      color: var(--text-dim);
+    }
+
+    .step-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.58rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 0.2rem 0.5rem;
+      background: rgba(200,240,38,0.1);
+      color: var(--accent);
+      border: 1px solid rgba(200,240,38,0.2);
+      border-radius: 2px;
+      margin-top: 0.6rem;
+    }
+
+    /* ── NETWORK BANNER ── */
+    .network-banner {
+      padding: 2rem 4rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--mid);
+    }
+
+    .network-info {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .network-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      animation: pulse 2s infinite;
+    }
+
+    .network-text {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-dim);
+    }
+
+    .network-text strong { color: var(--white); }
+
+    .network-address {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+    }
+
+    .network-address span { color: var(--accent2); }
+
+    /* ── FOOTER ── */
+    footer {
+      padding: 3rem 4rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid var(--border);
+    }
+
+    .footer-logo {
+      font-family: var(--font-display);
+      font-size: 1.4rem;
+      color: var(--white);
+      letter-spacing: 0.04em;
+    }
+
+    .footer-logo span { color: var(--accent); }
+
+    .footer-links {
+      display: flex;
+      gap: 2rem;
+      list-style: none;
+    }
+
+    .footer-links a {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-dim);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .footer-links a:hover { color: var(--white); }
+
+    .footer-copy {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      color: var(--text-dim);
+    }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    /* ── METAMASK CONNECT BUTTON ── */
+    #connect-btn {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      background: transparent;
+      color: var(--text-dim);
+      border: 1px solid var(--border);
+      padding: 0.45rem 1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      border-radius: 2px;
+      transition: all 0.2s;
+    }
+
+    #connect-btn:hover { border-color: var(--accent); color: var(--accent); }
+    #connect-btn.connected { border-color: var(--accent); color: var(--accent); }
+
+    #wallet-address {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      color: var(--text-dim);
+      margin-left: 0.5rem;
+    }
+
+    /* ── MOBILE ── */
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; }
+      .hero-left { border-right: none; border-bottom: 1px solid var(--border); padding: 5rem 2rem 3rem; }
+      .hero-right { padding: 3rem 2rem; }
+      .features { grid-template-columns: 1fr 1fr; }
+      .feature-card:nth-child(2) { border-right: none; }
+      .how { grid-template-columns: 1fr; padding: 4rem 2rem; }
+      nav { padding: 1rem 1.5rem; }
+      .nav-links { display: none; }
+      footer { flex-direction: column; gap: 1.5rem; text-align: center; }
+      .network-banner { flex-direction: column; gap: 1rem; padding: 1.5rem 2rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <a class="nav-logo" href="index.html">Block<span>Tix</span></a>
+    <ul class="nav-links">
+      <li><a href="wallet.html">Wallet</a></li>
+      <li><a href="balance.html">Balance</a></li>
+      <li><a href="buy.html">Buy Ticket</a></li>
+      <li><a href="return.html">Return Ticket</a></li>
+      <li><a href="buy.html" class="nav-cta">Get Tickets →</a></li>
+    </ul>
+    <div style="display:flex; align-items:center;">
+      <button id="connect-btn" onclick="connectWallet()">
+        <span id="connect-icon">⬡</span>
+        <span id="connect-label">Connect Wallet</span>
+      </button>
+      <span id="wallet-address"></span>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-left">
+      <div class="hero-tag">Ethereum Sepolia Testnet · ERC-20</div>
+      <h1 class="hero-title">
+        <span>The</span>
+        <span class="line-accent">Future</span>
+        <span class="line-outline">Of Tickets</span>
+      </h1>
+      <p class="hero-desc">
+        BlockTix is a decentralised ticketing platform built on Ethereum.
+        No middlemen. No fraud. Your ticket lives on-chain as a token —
+        owned by you, verified by the blockchain.
+      </p>
+      <div class="hero-actions">
+        <a href="buy.html" class="btn-primary">Buy a Ticket →</a>
+        <a href="wallet.html" class="btn-secondary">Create Wallet</a>
+      </div>
+    </div>
+
+    <div class="hero-right">
+      <div class="ticket-card">
+        <div class="ticket-header">
+          <div class="ticket-header-label">BlockTix Event</div>
+          <div class="ticket-header-token">TKT · ERC-20</div>
+        </div>
+
+        <div class="ticket-body">
+          <div class="ticket-row">
+            <div class="ticket-label">Network</div>
+            <div class="ticket-value accent">Sepolia Testnet</div>
+          </div>
+          <div class="ticket-row">
+            <div class="ticket-label">Token</div>
+            <div class="ticket-value">TicketToken (TKT)</div>
+          </div>
+          <div class="ticket-row">
+            <div class="ticket-label">Price</div>
+            <div class="ticket-value accent">0.01 SETH</div>
+          </div>
+          <div class="ticket-row">
+            <div class="ticket-label">Holder</div>
+            <div class="ticket-value dim">0x1a2b...3c4d</div>
+          </div>
+        </div>
+
+        <div class="ticket-divider"></div>
+
+        <div class="ticket-barcode" id="barcode"></div>
+
+        <div class="ticket-status">
+          <div class="status-dot"></div>
+          <div class="status-text">Valid · On-Chain Verified</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TICKER -->
+  <div class="ticker">
+    <div class="ticker-track" id="ticker-track"></div>
+  </div>
+
+  <!-- FEATURES -->
+  <section class="features">
+    <div class="feature-card">
+      <div class="feature-num">01</div>
+      <div class="feature-icon">🔐</div>
+      <div class="feature-title">Create Wallet</div>
+      <div class="feature-desc">Generate a new Ethereum wallet instantly. Download your key file and keep it safe — you are your own bank.</div>
+      <a href="wallet.html" class="feature-link">Get started →</a>
+    </div>
+    <div class="feature-card">
+      <div class="feature-num">02</div>
+      <div class="feature-icon">💳</div>
+      <div class="feature-title">Buy Ticket</div>
+      <div class="feature-desc">Purchase a TKT token with SETH. The smart contract handles everything — instant, trustless, immutable.</div>
+      <a href="buy.html" class="feature-link">Buy now →</a>
+    </div>
+    <div class="feature-card">
+      <div class="feature-num">03</div>
+      <div class="feature-icon">📊</div>
+      <div class="feature-title">Check Balance</div>
+      <div class="feature-desc">Check your SETH and TKT token balance. Venues, doormen, and attendees can all verify ownership here.</div>
+      <a href="balance.html" class="feature-link">View balance →</a>
+    </div>
+    <div class="feature-card">
+      <div class="feature-num">04</div>
+      <div class="feature-icon">↩️</div>
+      <div class="feature-title">Return Ticket</div>
+      <div class="feature-desc">Transfer your TKT token back to the vendor on-chain. Fast, transparent, and recorded forever on Sepolia.</div>
+      <a href="return.html" class="feature-link">Return →</a>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="how">
+    <div>
+      <div class="how-label">Process</div>
+      <h2 class="how-heading">How It Works</h2>
+    </div>
+    <div class="how-steps">
+      <div class="how-step">
+        <div class="step-num">01</div>
+        <div class="step-content">
+          <div class="step-title">Set Up Your Wallet</div>
+          <div class="step-desc">Create a wallet on the Wallet page or connect your existing MetaMask. Your wallet address is your on-chain identity — no account, no password, no email needed.</div>
+          <div class="step-tag">wallet.html</div>
+        </div>
+      </div>
+      <div class="how-step">
+        <div class="step-num">02</div>
+        <div class="step-content">
+          <div class="step-title">Fund With Sepolia ETH</div>
+          <div class="step-desc">Visit a Sepolia faucet to get free test SETH. This is the native currency used to purchase ticket tokens from the smart contract.</div>
+          <div class="step-tag">sepoliafaucet.com</div>
+        </div>
+      </div>
+      <div class="how-step">
+        <div class="step-num">03</div>
+        <div class="step-content">
+          <div class="step-title">Purchase a Ticket Token</div>
+          <div class="step-desc">On the Buy Ticket page, connect MetaMask and call the <code style="color:var(--accent);font-family:var(--font-mono);font-size:0.8em;">buyTicket()</code> function. The contract sends you 1 TKT in exchange for the exact SETH price.</div>
+          <div class="step-tag">ERC-20 · Smart Contract</div>
+        </div>
+      </div>
+      <div class="how-step">
+        <div class="step-num">04</div>
+        <div class="step-content">
+          <div class="step-title">Verify &amp; Attend</div>
+          <div class="step-desc">The doorman or venue uses the Balance page to verify your wallet holds a TKT token. No paper, no QR code — just your wallet address.</div>
+          <div class="step-tag">balance.html</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- NETWORK BANNER -->
+  <div class="network-banner">
+    <div class="network-info">
+      <div class="network-dot"></div>
+      <div class="network-text">Network: <strong>Ethereum Sepolia Testnet</strong></div>
+      <div class="network-text">Chain ID: <strong>11155111</strong></div>
+      <div class="network-text">Token: <strong>TKT (ERC-20)</strong></div>
+    </div>
+    <div class="network-address">
+      Contract: <span id="contract-display">Not yet deployed</span>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-logo">Block<span>Tix</span></div>
+    <ul class="footer-links">
+      <li><a href="wallet.html">Wallet</a></li>
+      <li><a href="balance.html">Balance</a></li>
+      <li><a href="buy.html">Buy</a></li>
+      <li><a href="return.html">Return</a></li>
+    </ul>
+    <div class="footer-copy">Blockchain Technologies · Sepolia Testnet</div>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+  <script src="contract.js"></script>
+  <script>
+    // ── Contract config (update after deployment) ──
+    const CONTRACT_ADDRESS = "YOUR_CONTRACT_ADDRESS_HERE";
+
+    // ── Display contract address ──
+    const display = document.getElementById('contract-display');
+    if (CONTRACT_ADDRESS !== "YOUR_CONTRACT_ADDRESS_HERE") {
+      display.textContent = CONTRACT_ADDRESS.slice(0,6) + '...' + CONTRACT_ADDRESS.slice(-4);
+      display.style.color = 'var(--accent)';
+    }
+
+    // ── Generate barcode bars ──
+    const barcode = document.getElementById('barcode');
+    const heights = [100,60,80,40,100,70,50,90,100,55,75,40,100,65,85,45,100,70];
+    heights.forEach(h => {
+      const bar = document.createElement('div');
+      bar.className = 'barcode-bar';
+      bar.style.height = h + '%';
+      barcode.appendChild(bar);
+    });
+
+    // ── Build ticker ──
+    const items = [
+      '⬡ Sepolia Testnet', '✦ ERC-20 Token', '⬡ TicketToken (TKT)',
+      '✦ Smart Contract', '⬡ Trustless Ticketing', '✦ No Middlemen',
+      '⬡ On-Chain Verified', '✦ Ethereum', '⬡ Web3 DApp',
+      '✦ Decentralised', '⬡ Sepolia Testnet', '✦ ERC-20 Token',
+      '⬡ TicketToken (TKT)', '✦ Smart Contract', '⬡ Trustless Ticketing',
+      '✦ No Middlemen', '⬡ On-Chain Verified', '✦ Ethereum',
+    ];
+
+    const track = document.getElementById('ticker-track');
+    // duplicate for seamless loop
+    [...items, ...items].forEach(text => {
+      const el = document.createElement('div');
+      el.className = 'ticker-item';
+      const [icon, label] = text.split(' ');
+      el.innerHTML = `<span>${icon}</span>${label}`;
+      track.appendChild(el);
+    });
+
+    // ── MetaMask Connect ──
+    async function connectWallet() {
+      if (!window.ethereum) {
+        alert('MetaMask not detected. Please install the MetaMask extension.');
+        return;
+      }
+      try {
+        const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+        const address = accounts[0];
+        const short = address.slice(0, 6) + '...' + address.slice(-4);
+
+        document.getElementById('connect-label').textContent = short;
+        document.getElementById('connect-icon').textContent = '●';
+        document.getElementById('connect-btn').classList.add('connected');
+        document.getElementById('wallet-address').textContent = '';
+
+        // Store for use across pages
+        sessionStorage.setItem('connectedWallet', address);
+      } catch (err) {
+        console.error('Connection refused', err);
+      }
+    }
+
+    // ── Auto-reconnect if already connected ──
+    window.addEventListener('load', async () => {
+      if (window.ethereum) {
+        const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+        if (accounts.length > 0) {
+          const address = accounts[0];
+          const short = address.slice(0, 6) + '...' + address.slice(-4);
+          document.getElementById('connect-label').textContent = short;
+          document.getElementById('connect-icon').textContent = '●';
+          document.getElementById('connect-btn').classList.add('connected');
+          sessionStorage.setItem('connectedWallet', address);
+        }
+      }
+    });
+  </script>
+</body>
+</html>

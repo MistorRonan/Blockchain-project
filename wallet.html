@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BlockTix — Wallet</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: monospace;
+      background: #0f0f0f;
+      color: #e0e0e0;
+      min-height: 100vh;
+    }
+
+    /* ── NAV ── */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 2rem;
+      border-bottom: 1px solid #2a2a2a;
+      background: #0f0f0f;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .nav-logo { font-size: 1rem; font-weight: bold; color: #fff; text-decoration: none; }
+
+    .nav-links { display: flex; gap: 0.25rem; list-style: none; }
+
+    .nav-links a {
+      font-size: 0.75rem;
+      color: #888;
+      text-decoration: none;
+      padding: 0.4rem 0.8rem;
+      border-radius: 3px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .nav-links a:hover { background: #1e1e1e; color: #e0e0e0; }
+    .nav-links a.active { color: #e0e0e0; background: #1e1e1e; }
+
+    /* ── STATUS BAR ── */
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.6rem 2rem;
+      background: #161616;
+      border-bottom: 1px solid #2a2a2a;
+      font-size: 0.72rem;
+      color: #666;
+    }
+
+    .status-bar .left { display: flex; align-items: center; gap: 1rem; }
+
+    #network-badge {
+      background: #1a2a1a;
+      color: #4caf50;
+      border: 1px solid #2d4a2d;
+      padding: 0.2rem 0.6rem;
+      border-radius: 3px;
+      font-size: 0.65rem;
+    }
+
+    #wallet-status { color: #888; }
+    #wallet-status.connected { color: #4caf50; }
+
+    #connect-btn {
+      font-family: monospace;
+      font-size: 0.72rem;
+      background: #1e1e1e;
+      color: #e0e0e0;
+      border: 1px solid #333;
+      padding: 0.35rem 0.8rem;
+      cursor: pointer;
+      border-radius: 3px;
+      transition: border-color 0.15s;
+    }
+
+    #connect-btn:hover { border-color: #4caf50; color: #4caf50; }
+    #connect-btn.connected { border-color: #4caf50; color: #4caf50; }
+
+    /* ── MAIN ── */
+    main {
+      max-width: 700px;
+      margin: 3rem auto;
+      padding: 0 2rem;
+    }
+
+    h1 { font-size: 1.1rem; color: #fff; margin-bottom: 0.3rem; }
+
+    .subtitle { font-size: 0.75rem; color: #666; margin-bottom: 2rem; }
+
+    /* ── PANELS ── */
+    .panel {
+      border: 1px solid #2a2a2a;
+      border-radius: 3px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+
+    .panel-header {
+      background: #161616;
+      padding: 0.6rem 1rem;
+      font-size: 0.7rem;
+      color: #888;
+      border-bottom: 1px solid #2a2a2a;
+    }
+
+    .panel-body { padding: 1.25rem; }
+
+    /* ── BUTTONS ── */
+    .btn {
+      font-family: monospace;
+      font-size: 0.78rem;
+      padding: 0.65rem 1.25rem;
+      border-radius: 3px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: opacity 0.15s, border-color 0.15s;
+    }
+
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-primary {
+      background: #4caf50;
+      color: #000;
+      border-color: #4caf50;
+    }
+
+    .btn-primary:hover:not(:disabled) { opacity: 0.85; }
+
+    .btn-secondary {
+      background: transparent;
+      color: #e0e0e0;
+      border-color: #333;
+    }
+
+    .btn-secondary:hover:not(:disabled) { border-color: #888; }
+
+    .btn-danger {
+      background: transparent;
+      color: #f44336;
+      border-color: #f44336;
+    }
+
+    .btn-danger:hover:not(:disabled) { background: #f44336; color: #fff; }
+
+    .btn-row { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem; }
+
+    /* ── FORM ── */
+    label {
+      display: block;
+      font-size: 0.65rem;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.3rem;
+    }
+
+    input[type="password"], input[type="text"] {
+      width: 100%;
+      font-family: monospace;
+      font-size: 0.78rem;
+      background: #161616;
+      color: #e0e0e0;
+      border: 1px solid #2a2a2a;
+      padding: 0.6rem 0.8rem;
+      border-radius: 3px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus { border-color: #4caf50; }
+
+    .field { margin-bottom: 1rem; }
+
+    /* ── WALLET DISPLAY ── */
+    .wallet-field {
+      margin-bottom: 1rem;
+    }
+
+    .wallet-value {
+      background: #161616;
+      border: 1px solid #2a2a2a;
+      border-radius: 3px;
+      padding: 0.6rem 0.8rem;
+      font-size: 0.75rem;
+      color: #e0e0e0;
+      word-break: break-all;
+      line-height: 1.5;
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+
+    .wallet-value span { flex: 1; }
+
+    .copy-btn {
+      font-family: monospace;
+      font-size: 0.6rem;
+      background: transparent;
+      color: #666;
+      border: 1px solid #333;
+      padding: 0.2rem 0.4rem;
+      border-radius: 2px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .copy-btn:hover { color: #4caf50; border-color: #4caf50; }
+    .copy-btn.copied { color: #4caf50; border-color: #4caf50; }
+
+    /* Private key hidden by default */
+    .private-key-value {
+      font-size: 0.72rem;
+      letter-spacing: 0.05em;
+    }
+
+    .reveal-toggle {
+      font-family: monospace;
+      font-size: 0.6rem;
+      background: transparent;
+      color: #f0c040;
+      border: 1px solid #3a3000;
+      padding: 0.2rem 0.4rem;
+      border-radius: 2px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+
+    .reveal-toggle:hover { background: #1a1500; }
+
+    /* ── WARNING BOX ── */
+    .warning {
+      background: #1a1500;
+      border: 1px solid #3a3000;
+      border-radius: 3px;
+      padding: 0.75rem 1rem;
+      font-size: 0.72rem;
+      color: #f0c040;
+      line-height: 1.6;
+      margin-bottom: 1rem;
+    }
+
+    .warning strong { color: #ffcc00; }
+
+    /* ── INFO BOX ── */
+    .info-box {
+      background: #0d1a0d;
+      border: 1px solid #2d4a2d;
+      border-radius: 3px;
+      padding: 0.75rem 1rem;
+      font-size: 0.72rem;
+      color: #4caf50;
+      line-height: 1.6;
+      margin-bottom: 1rem;
+    }
+
+    /* ── IMPORT SECTION ── */
+    .tab-row {
+      display: flex;
+      gap: 0;
+      border-bottom: 1px solid #2a2a2a;
+      margin-bottom: 1.25rem;
+    }
+
+    .tab {
+      font-family: monospace;
+      font-size: 0.72rem;
+      padding: 0.5rem 1rem;
+      background: transparent;
+      color: #666;
+      border: none;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s;
+    }
+
+    .tab.active { color: #fff; border-bottom-color: #4caf50; }
+    .tab:hover:not(.active) { color: #aaa; }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* ── ALERT ── */
+    .alert {
+      padding: 0.6rem 0.8rem;
+      border-radius: 3px;
+      font-size: 0.72rem;
+      margin-top: 0.75rem;
+      display: none;
+    }
+
+    .alert-success { background: #0d1a0d; border: 1px solid #2d4a2d; color: #4caf50; }
+    .alert-error   { background: #1a0d0d; border: 1px solid #4a2d2d; color: #f44336; }
+
+    /* ── FOOTER ── */
+    footer {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 1.5rem 2rem;
+      border-top: 1px solid #2a2a2a;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.65rem;
+      color: #444;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <a class="nav-logo" href="index.html">BlockTix</a>
+    <ul class="nav-links">
+      <li><a href="wallet.html" class="active">Wallet</a></li>
+      <li><a href="balance.html">Balance</a></li>
+      <li><a href="buy.html">Buy Ticket</a></li>
+      <li><a href="return.html">Return Ticket</a></li>
+    </ul>
+  </nav>
+
+  <!-- STATUS BAR -->
+  <div class="status-bar">
+    <div class="left">
+      <span id="network-badge">Sepolia Testnet</span>
+      <span id="wallet-status">Not connected</span>
+    </div>
+    <button id="connect-btn" onclick="connectWallet()">Connect MetaMask</button>
+  </div>
+
+  <!-- MAIN -->
+  <main>
+    <h1>Wallet</h1>
+    <p class="subtitle">Create a new Ethereum wallet or import an existing one.</p>
+
+    <!-- TABS -->
+    <div class="tab-row">
+      <button class="tab active" onclick="switchTab('create', this)">Create New Wallet</button>
+      <button class="tab" onclick="switchTab('import', this)">Import Wallet</button>
+    </div>
+
+    <!-- ── CREATE TAB ── -->
+    <div id="tab-create" class="tab-content active">
+
+      <div class="panel">
+        <div class="panel-header">Generate Wallet</div>
+        <div class="panel-body">
+          <div class="field">
+            <label>Password (used to encrypt the keystore file)</label>
+            <input type="password" id="create-password" placeholder="Enter a strong password" />
+          </div>
+          <div class="field">
+            <label>Confirm Password</label>
+            <input type="password" id="create-password-confirm" placeholder="Confirm password" />
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="generateWallet()">Generate Wallet</button>
+          </div>
+          <div id="create-alert" class="alert"></div>
+        </div>
+      </div>
+
+      <!-- Wallet details — hidden until generated -->
+      <div id="wallet-result" style="display:none;">
+
+        <div class="warning">
+          <strong>⚠ Keep these details safe.</strong><br>
+          Your private key and mnemonic phrase give full access to this wallet.
+          Never share them. Store them somewhere secure and offline.
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">Wallet Details</div>
+          <div class="panel-body">
+
+            <div class="wallet-field">
+              <label>Wallet Address (Public)</label>
+              <div class="wallet-value">
+                <span id="display-address"></span>
+                <button class="copy-btn" onclick="copyField('display-address', this)">Copy</button>
+              </div>
+            </div>
+
+            <div class="wallet-field">
+              <label>Private Key</label>
+              <div class="wallet-value">
+                <span id="display-privatekey" class="private-key-value">••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••</span>
+                <button class="reveal-toggle" id="reveal-btn" onclick="togglePrivateKey()">Show</button>
+                <button class="copy-btn" id="copy-pk-btn" onclick="copyPrivateKey(this)" style="display:none;">Copy</button>
+              </div>
+            </div>
+
+            <div class="wallet-field">
+              <label>Mnemonic Phrase (12 words)</label>
+              <div class="wallet-value">
+                <span id="display-mnemonic" style="filter:blur(4px); user-select:none;">loading...</span>
+                <button class="reveal-toggle" id="reveal-mnemonic-btn" onclick="toggleMnemonic()">Show</button>
+                <button class="copy-btn" id="copy-mnemonic-btn" onclick="copyMnemonic(this)" style="display:none;">Copy</button>
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button class="btn btn-secondary" onclick="downloadKeystore()">⬇ Download Keystore File</button>
+              <button class="btn btn-danger" onclick="clearWallet()">Clear</button>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="info-box">
+          ✓ Wallet created. To use it, import the address into MetaMask using your private key,
+          or use the keystore file via "Import Account" in MetaMask settings.
+          Then visit a <a href="https://sepoliafaucet.com" target="_blank" style="color:#4caf50;">Sepolia faucet</a> to fund it with test ETH.
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── IMPORT TAB ── -->
+    <div id="tab-import" class="tab-content">
+
+      <div class="panel">
+        <div class="panel-header">Import by Private Key</div>
+        <div class="panel-body">
+          <div class="field">
+            <label>Private Key</label>
+            <input type="password" id="import-privatekey" placeholder="0x..." />
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="importWallet()">Import Wallet</button>
+          </div>
+          <div id="import-alert" class="alert"></div>
+        </div>
+      </div>
+
+      <div id="import-result" style="display:none;">
+        <div class="panel">
+          <div class="panel-header">Imported Wallet</div>
+          <div class="panel-body">
+            <div class="wallet-field">
+              <label>Wallet Address</label>
+              <div class="wallet-value">
+                <span id="import-display-address"></span>
+                <button class="copy-btn" onclick="copyField('import-display-address', this)">Copy</button>
+              </div>
+            </div>
+            <div class="info-box" style="margin-top:1rem; margin-bottom:0;">
+              ✓ Address derived from private key. Connect MetaMask with this key to interact with the DApp.
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <footer>
+    <span>BlockTix · Wallet</span>
+    <span>Sepolia Testnet</span>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+  <script>
+
+    // ── State ──
+    let currentWallet   = null;
+    let keystoreJson    = null;
+    let pkRevealed      = false;
+    let mnemonicRevealed = false;
+
+    // ── Tab switching ──
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    // ── Generate Wallet ──
+    async function generateWallet() {
+      const pass    = document.getElementById('create-password').value.trim();
+      const confirm = document.getElementById('create-password-confirm').value.trim();
+      const alert   = document.getElementById('create-alert');
+
+      if (!pass) return showAlert(alert, 'error', 'Please enter a password.');
+      if (pass !== confirm) return showAlert(alert, 'error', 'Passwords do not match.');
+      if (pass.length < 8) return showAlert(alert, 'error', 'Password must be at least 8 characters.');
+
+      try {
+        // Create a random wallet with mnemonic
+        const wallet = ethers.Wallet.createRandom();
+        currentWallet = wallet;
+
+        // Encrypt to keystore
+        showAlert(alert, 'success', 'Encrypting keystore… please wait.');
+        keystoreJson = await wallet.encrypt(pass);
+
+        // Populate UI
+        document.getElementById('display-address').textContent    = wallet.address;
+        document.getElementById('display-privatekey').textContent = '••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••';
+        document.getElementById('display-mnemonic').textContent   = wallet.mnemonic.phrase;
+        document.getElementById('display-mnemonic').style.filter  = 'blur(4px)';
+        document.getElementById('display-mnemonic').style.userSelect = 'none';
+
+        pkRevealed       = false;
+        mnemonicRevealed = false;
+        document.getElementById('reveal-btn').textContent          = 'Show';
+        document.getElementById('reveal-mnemonic-btn').textContent = 'Show';
+        document.getElementById('copy-pk-btn').style.display       = 'none';
+        document.getElementById('copy-mnemonic-btn').style.display = 'none';
+
+        document.getElementById('wallet-result').style.display = 'block';
+        showAlert(alert, 'success', '✓ Wallet generated successfully.');
+      } catch (err) {
+        showAlert(alert, 'error', 'Error: ' + err.message);
+      }
+    }
+
+    // ── Reveal / hide private key ──
+    function togglePrivateKey() {
+      if (!currentWallet) return;
+      pkRevealed = !pkRevealed;
+      const el  = document.getElementById('display-privatekey');
+      const btn = document.getElementById('reveal-btn');
+      const cpBtn = document.getElementById('copy-pk-btn');
+      if (pkRevealed) {
+        el.textContent      = currentWallet.privateKey;
+        btn.textContent     = 'Hide';
+        cpBtn.style.display = 'inline-block';
+      } else {
+        el.textContent      = '••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••';
+        btn.textContent     = 'Show';
+        cpBtn.style.display = 'none';
+      }
+    }
+
+    // ── Reveal / hide mnemonic ──
+    function toggleMnemonic() {
+      if (!currentWallet) return;
+      mnemonicRevealed = !mnemonicRevealed;
+      const el    = document.getElementById('display-mnemonic');
+      const btn   = document.getElementById('reveal-mnemonic-btn');
+      const cpBtn = document.getElementById('copy-mnemonic-btn');
+      if (mnemonicRevealed) {
+        el.style.filter     = 'none';
+        el.style.userSelect = 'text';
+        btn.textContent     = 'Hide';
+        cpBtn.style.display = 'inline-block';
+      } else {
+        el.style.filter     = 'blur(4px)';
+        el.style.userSelect = 'none';
+        btn.textContent     = 'Show';
+        cpBtn.style.display = 'none';
+      }
+    }
+
+    // ── Copy helpers ──
+    function copyField(id, btn) {
+      const text = document.getElementById(id).textContent;
+      navigator.clipboard.writeText(text).then(() => flashCopied(btn));
+    }
+
+    function copyPrivateKey(btn) {
+      if (!currentWallet) return;
+      navigator.clipboard.writeText(currentWallet.privateKey).then(() => flashCopied(btn));
+    }
+
+    function copyMnemonic(btn) {
+      if (!currentWallet) return;
+      navigator.clipboard.writeText(currentWallet.mnemonic.phrase).then(() => flashCopied(btn));
+    }
+
+    function flashCopied(btn) {
+      btn.textContent = 'Copied!';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1500);
+    }
+
+    // ── Download keystore ──
+    function downloadKeystore() {
+      if (!keystoreJson) return alert('Generate a wallet first.');
+      const blob = new Blob([keystoreJson], { type: 'application/json' });
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href     = url;
+      a.download = 'blocktix-keystore-' + currentWallet.address.slice(0,8) + '.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // ── Clear wallet ──
+    function clearWallet() {
+      if (!confirm('This will clear the wallet from this page. Make sure you have saved your keys.')) return;
+      currentWallet  = null;
+      keystoreJson   = null;
+      document.getElementById('wallet-result').style.display = 'none';
+      document.getElementById('create-password').value = '';
+      document.getElementById('create-password-confirm').value = '';
+      document.getElementById('create-alert').style.display = 'none';
+    }
+
+    // ── Import Wallet ──
+    function importWallet() {
+      const pk    = document.getElementById('import-privatekey').value.trim();
+      const alert = document.getElementById('import-alert');
+
+      if (!pk) return showAlert(alert, 'error', 'Please enter a private key.');
+
+      try {
+        const wallet = new ethers.Wallet(pk);
+        document.getElementById('import-display-address').textContent = wallet.address;
+        document.getElementById('import-result').style.display = 'block';
+        showAlert(alert, 'success', '✓ Wallet imported successfully.');
+      } catch (err) {
+        showAlert(alert, 'error', 'Invalid private key.');
+      }
+    }
+
+    // ── Alert helper ──
+    function showAlert(el, type, msg) {
+      el.textContent  = msg;
+      el.className    = 'alert alert-' + type;
+      el.style.display = 'block';
+    }
+
+    // ── MetaMask connect ──
+    async function connectWallet() {
+      if (!window.ethereum) { alert('MetaMask not detected.'); return; }
+      try {
+        const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+        updateWalletUI(accounts[0]);
+      } catch (err) { console.error(err); }
+    }
+
+    function updateWalletUI(address) {
+      const short = address.slice(0,6) + '...' + address.slice(-4);
+      document.getElementById('wallet-status').textContent = 'Connected: ' + short;
+      document.getElementById('wallet-status').classList.add('connected');
+      document.getElementById('connect-btn').textContent = short;
+      document.getElementById('connect-btn').classList.add('connected');
+      sessionStorage.setItem('connectedWallet', address);
+    }
+
+    window.addEventListener('load', async () => {
+      if (window.ethereum) {
+        const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+        if (accounts.length > 0) updateWalletUI(accounts[0]);
+      }
+    });
+  </script>
+</body>
+</html>

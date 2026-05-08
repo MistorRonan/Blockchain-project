@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BlockTix — Balance</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: monospace;
+      background: #0f0f0f;
+      color: #e0e0e0;
+      min-height: 100vh;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 2rem;
+      border-bottom: 1px solid #2a2a2a;
+      background: #0f0f0f;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .nav-logo { font-size: 1rem; font-weight: bold; color: #fff; text-decoration: none; }
+
+    .nav-links { display: flex; gap: 0.25rem; list-style: none; }
+
+    .nav-links a {
+      font-size: 0.75rem;
+      color: #888;
+      text-decoration: none;
+      padding: 0.4rem 0.8rem;
+      border-radius: 3px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .nav-links a:hover { background: #1e1e1e; color: #e0e0e0; }
+    .nav-links a.active { color: #e0e0e0; background: #1e1e1e; }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.6rem 2rem;
+      background: #161616;
+      border-bottom: 1px solid #2a2a2a;
+      font-size: 0.72rem;
+      color: #666;
+    }
+
+    .status-bar .left { display: flex; align-items: center; gap: 1rem; }
+
+    #network-badge {
+      background: #1a2a1a;
+      color: #4caf50;
+      border: 1px solid #2d4a2d;
+      padding: 0.2rem 0.6rem;
+      border-radius: 3px;
+      font-size: 0.65rem;
+    }
+
+    #wallet-status { color: #888; }
+    #wallet-status.connected { color: #4caf50; }
+
+    #connect-btn {
+      font-family: monospace;
+      font-size: 0.72rem;
+      background: #1e1e1e;
+      color: #e0e0e0;
+      border: 1px solid #333;
+      padding: 0.35rem 0.8rem;
+      cursor: pointer;
+      border-radius: 3px;
+      transition: border-color 0.15s;
+    }
+
+    #connect-btn:hover { border-color: #4caf50; color: #4caf50; }
+    #connect-btn.connected { border-color: #4caf50; color: #4caf50; }
+
+    main {
+      max-width: 700px;
+      margin: 3rem auto;
+      padding: 0 2rem;
+    }
+
+    h1 { font-size: 1.1rem; color: #fff; margin-bottom: 0.3rem; }
+    .subtitle { font-size: 0.75rem; color: #666; margin-bottom: 2rem; }
+
+    /* ── ROLE SELECTOR ── */
+    .role-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .role-btn {
+      font-family: monospace;
+      font-size: 0.72rem;
+      padding: 0.4rem 0.9rem;
+      border-radius: 3px;
+      border: 1px solid #2a2a2a;
+      background: transparent;
+      color: #888;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .role-btn:hover { border-color: #555; color: #e0e0e0; }
+    .role-btn.active { border-color: #4caf50; color: #4caf50; background: #0d1a0d; }
+
+    /* ── PANEL ── */
+    .panel {
+      border: 1px solid #2a2a2a;
+      border-radius: 3px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+
+    .panel-header {
+      background: #161616;
+      padding: 0.6rem 1rem;
+      font-size: 0.7rem;
+      color: #888;
+      border-bottom: 1px solid #2a2a2a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .panel-body { padding: 1.25rem; }
+
+    /* ── INPUT ── */
+    label {
+      display: block;
+      font-size: 0.65rem;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.3rem;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      font-family: monospace;
+      font-size: 0.78rem;
+      background: #161616;
+      color: #e0e0e0;
+      border: 1px solid #2a2a2a;
+      padding: 0.6rem 0.8rem;
+      border-radius: 3px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus { border-color: #4caf50; }
+
+    .btn {
+      font-family: monospace;
+      font-size: 0.78rem;
+      padding: 0.65rem 1.25rem;
+      border-radius: 3px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: opacity 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-primary { background: #4caf50; color: #000; border-color: #4caf50; }
+    .btn-primary:hover:not(:disabled) { opacity: 0.85; }
+
+    .btn-secondary {
+      background: transparent;
+      color: #e0e0e0;
+      border-color: #333;
+    }
+    .btn-secondary:hover:not(:disabled) { border-color: #888; }
+
+    /* ── RESULTS ── */
+    #results { display: none; }
+
+    .balance-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: #2a2a2a;
+      border: 1px solid #2a2a2a;
+      border-radius: 3px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+
+    .balance-cell {
+      background: #0f0f0f;
+      padding: 1.25rem;
+    }
+
+    .balance-label {
+      font-size: 0.62rem;
+      color: #555;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.5rem;
+    }
+
+    .balance-value {
+      font-size: 1.4rem;
+      color: #fff;
+      margin-bottom: 0.25rem;
+    }
+
+    .balance-value.green { color: #4caf50; }
+    .balance-value.yellow { color: #f0c040; }
+
+    .balance-sub {
+      font-size: 0.65rem;
+      color: #555;
+    }
+
+    /* ── TICKET STATUS ── */
+    .ticket-status {
+      border: 1px solid #2a2a2a;
+      border-radius: 3px;
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .ticket-status.has-ticket {
+      border-color: #2d4a2d;
+      background: #0d1a0d;
+    }
+
+    .ticket-status.no-ticket {
+      border-color: #4a2d2d;
+      background: #1a0d0d;
+    }
+
+    .status-icon { font-size: 1.5rem; }
+
+    .status-text-main {
+      font-size: 0.85rem;
+      color: #fff;
+      margin-bottom: 0.2rem;
+    }
+
+    .status-text-sub { font-size: 0.7rem; color: #666; }
+
+    /* ── TX HISTORY ── */
+    .tx-list { display: flex; flex-direction: column; gap: 1px; }
+
+    .tx-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 1rem;
+      align-items: center;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid #1e1e1e;
+      font-size: 0.72rem;
+    }
+
+    .tx-row:last-child { border-bottom: none; }
+
+    .tx-type { color: #888; }
+    .tx-type.in  { color: #4caf50; }
+    .tx-type.out { color: #f44336; }
+
+    .tx-hash {
+      color: #555;
+      text-decoration: none;
+      font-size: 0.65rem;
+    }
+
+    .tx-hash:hover { color: #4caf50; }
+
+    .tx-amount { text-align: right; color: #e0e0e0; }
+
+    /* ── WALLET QUICK FILL ── */
+    .quick-fill {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .quick-fill-btn {
+      font-family: monospace;
+      font-size: 0.62rem;
+      background: transparent;
+      color: #666;
+      border: 1px solid #222;
+      padding: 0.2rem 0.5rem;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .quick-fill-btn:hover { border-color: #555; color: #aaa; }
+
+    /* ── ALERT ── */
+    .alert {
+      padding: 0.6rem 0.8rem;
+      border-radius: 3px;
+      font-size: 0.72rem;
+      margin-top: 0.75rem;
+      display: none;
+    }
+
+    .alert-error { background: #1a0d0d; border: 1px solid #4a2d2d; color: #f44336; }
+    .alert-info  { background: #161616; border: 1px solid #2a2a2a; color: #888; }
+
+    /* ── LOADING ── */
+    .loading {
+      font-size: 0.72rem;
+      color: #666;
+      padding: 0.5rem 0;
+      display: none;
+    }
+
+    /* ── ETHERSCAN LINK ── */
+    .etherscan-link {
+      font-size: 0.65rem;
+      color: #4caf50;
+      text-decoration: none;
+    }
+
+    .etherscan-link:hover { text-decoration: underline; }
+
+    footer {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 1.5rem 2rem;
+      border-top: 1px solid #2a2a2a;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.65rem;
+      color: #444;
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <a class="nav-logo" href="index.html">BlockTix</a>
+    <ul class="nav-links">
+      <li><a href="wallet.html">Wallet</a></li>
+      <li><a href="balance.html" class="active">Balance</a></li>
+      <li><a href="buy.html">Buy Ticket</a></li>
+      <li><a href="return.html">Return Ticket</a></li>
+    </ul>
+  </nav>
+
+  <div class="status-bar">
+    <div class="left">
+      <span id="network-badge">Sepolia Testnet</span>
+      <span id="wallet-status">Not connected</span>
+    </div>
+    <button id="connect-btn" onclick="connectWallet()">Connect MetaMask</button>
+  </div>
+
+  <main>
+    <h1>Check Balance</h1>
+    <p class="subtitle">Look up SETH and TKT token balance for any wallet address.</p>
+
+    <!-- Role selector -->
+    <div class="role-row">
+      <span style="font-size:0.7rem; color:#555; align-self:center;">Viewing as:</span>
+      <button class="role-btn active" onclick="setRole('attendee', this)">Attendee</button>
+      <button class="role-btn" onclick="setRole('doorman', this)">Doorman</button>
+      <button class="role-btn" onclick="setRole('venue', this)">Venue</button>
+    </div>
+
+    <!-- Lookup panel -->
+    <div class="panel">
+      <div class="panel-header">
+        <span id="panel-title">Wallet Lookup</span>
+      </div>
+      <div class="panel-body">
+        <label>Wallet Address</label>
+        <div class="input-row">
+          <input type="text" id="lookup-address" placeholder="0x..." />
+          <button class="btn btn-primary" onclick="lookupBalance()" id="lookup-btn">Check</button>
+        </div>
+
+        <!-- Quick fill buttons -->
+        <div class="quick-fill">
+          <span style="font-size:0.6rem; color:#444; align-self:center;">Quick fill:</span>
+          <button class="quick-fill-btn" onclick="fillConnected()">My Wallet</button>
+        </div>
+
+        <div id="lookup-alert" class="alert"></div>
+        <div id="loading" class="loading">Fetching from Sepolia…</div>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div id="results">
+
+      <!-- Looked-up address -->
+      <div style="font-size:0.7rem; color:#555; margin-bottom:1rem;">
+        Results for:
+        <a id="results-address-link" href="#" target="_blank" class="etherscan-link"></a>
+      </div>
+
+      <!-- Ticket status — prominent for doorman view -->
+      <div id="ticket-status-box" class="ticket-status">
+        <div class="status-icon" id="ticket-icon"></div>
+        <div>
+          <div class="status-text-main" id="ticket-status-main"></div>
+          <div class="status-text-sub" id="ticket-status-sub"></div>
+        </div>
+      </div>
+
+      <!-- Balance grid -->
+      <div class="balance-grid">
+        <div class="balance-cell">
+          <div class="balance-label">SETH Balance</div>
+          <div class="balance-value green" id="seth-balance">—</div>
+          <div class="balance-sub">Sepolia ETH</div>
+        </div>
+        <div class="balance-cell">
+          <div class="balance-label">TKT Token Balance</div>
+          <div class="balance-value yellow" id="tkt-balance">—</div>
+          <div class="balance-sub">TicketToken (TKT)</div>
+        </div>
+        <div class="balance-cell">
+          <div class="balance-label">Tickets Available</div>
+          <div class="balance-value" id="contract-remaining">—</div>
+          <div class="balance-sub">Remaining in contract</div>
+        </div>
+        <div class="balance-cell">
+          <div class="balance-label">Ticket Price</div>
+          <div class="balance-value" id="contract-price">—</div>
+          <div class="balance-sub">Cost per ticket (SETH)</div>
+        </div>
+      </div>
+
+      <!-- Recent token transfers -->
+      <div class="panel">
+        <div class="panel-header">
+          <span>Recent TKT Transfers</span>
+          <a id="etherscan-full-link" href="#" target="_blank" class="etherscan-link">View on Etherscan →</a>
+        </div>
+        <div class="panel-body">
+          <div id="tx-list" class="tx-list">
+            <div style="font-size:0.72rem; color:#555;">No transfers found.</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer>
+    <span>BlockTix · Balance</span>
+    <span>Sepolia Testnet</span>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+  <script src="contract.js"></script>
+  <script>
+
+    // ── Config ──
+    const SEPOLIA_RPC = 'https://ethereum-sepolia-rpc.publicnode.com';
+    let currentRole   = 'attendee';
+
+    // ── Role switching ──
+    function setRole(role, btn) {
+      currentRole = role;
+      document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      const titles = {
+        attendee: 'Wallet Lookup — confirm your ticket purchase',
+        doorman:  'Wallet Lookup — verify attendee holds a ticket',
+        venue:    'Wallet Lookup — check ticket distribution'
+      };
+      document.getElementById('panel-title').textContent = titles[role];
+    }
+
+    // ── Fill connected wallet ──
+    function fillConnected() {
+      const addr = sessionStorage.getItem('connectedWallet');
+      if (!addr) { alert('No wallet connected. Click Connect MetaMask first.'); return; }
+      document.getElementById('lookup-address').value = addr;
+    }
+
+    // ── Main lookup ──
+    async function lookupBalance() {
+      const addr  = document.getElementById('lookup-address').value.trim();
+      const alert = document.getElementById('lookup-alert');
+
+      hideAlert(alert);
+      document.getElementById('results').style.display = 'none';
+
+      if (!addr) return showAlert(alert, 'error', 'Please enter a wallet address.');
+
+      let resolvedAddr;
+      try {
+        // Support ENS names too
+        if (addr.endsWith('.eth')) {
+          const provider = new ethers.JsonRpcProvider(SEPOLIA_RPC);
+          resolvedAddr = await provider.resolveName(addr);
+          if (!resolvedAddr) return showAlert(alert, 'error', 'Could not resolve ENS name.');
+        } else {
+          resolvedAddr = ethers.getAddress(addr); // validates checksum
+        }
+      } catch {
+        return showAlert(alert, 'error', 'Invalid Ethereum address.');
+      }
+
+      document.getElementById('loading').style.display = 'block';
+      document.getElementById('lookup-btn').disabled = true;
+
+      try {
+        const provider = new ethers.JsonRpcProvider(SEPOLIA_RPC);
+        const contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, provider);
+
+        // Fetch in parallel
+        const [sethBal, tktBal, ticketPrice, ticketsRemaining] = await Promise.all([
+          provider.getBalance(resolvedAddr),
+          contract.balanceOf(resolvedAddr),
+          contract.ticketPrice(),
+          contract.ticketsRemaining()
+        ]);
+
+        // Populate results
+        document.getElementById('seth-balance').textContent       = parseFloat(ethers.formatEther(sethBal)).toFixed(4) + ' SETH';
+        document.getElementById('tkt-balance').textContent        = tktBal.toString() + ' TKT';
+        document.getElementById('contract-remaining').textContent = ticketsRemaining.toString() + ' TKT';
+        document.getElementById('contract-price').textContent     = ethers.formatEther(ticketPrice) + ' SETH';
+
+        // Etherscan links
+        const esBase = 'https://sepolia.etherscan.io';
+        const addrLink = document.getElementById('results-address-link');
+        addrLink.textContent = resolvedAddr.slice(0,8) + '...' + resolvedAddr.slice(-6);
+        addrLink.href = `${esBase}/address/${resolvedAddr}`;
+
+        document.getElementById('etherscan-full-link').href =
+          `${esBase}/token/${CONTRACT_ADDRESS}?a=${resolvedAddr}`;
+
+        // Ticket status box
+        const hasTkt = tktBal > 0n;
+        const box    = document.getElementById('ticket-status-box');
+        box.className = 'ticket-status ' + (hasTkt ? 'has-ticket' : 'no-ticket');
+        document.getElementById('ticket-icon').textContent        = hasTkt ? '✓' : '✗';
+        document.getElementById('ticket-status-main').textContent =
+          hasTkt
+            ? `Holds ${tktBal.toString()} ticket token${tktBal > 1n ? 's' : ''}`
+            : 'No ticket tokens held';
+        document.getElementById('ticket-status-sub').textContent  =
+          hasTkt
+            ? 'This wallet is authorised to enter the event.'
+            : 'This wallet has not purchased a ticket.';
+
+        // Token transfers from Etherscan API
+        await loadTransfers(resolvedAddr);
+
+        document.getElementById('results').style.display = 'block';
+
+      } catch (err) {
+        showAlert(alert, 'error', 'Error fetching data: ' + err.message);
+        console.error(err);
+      } finally {
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('lookup-btn').disabled   = false;
+      }
+    }
+
+    // ── Load recent TKT transfers from Etherscan ──
+    async function loadTransfers(address) {
+      const txList = document.getElementById('tx-list');
+      txList.innerHTML = '<div style="font-size:0.72rem;color:#555;">Loading transfers…</div>';
+
+      try {
+        // Etherscan Sepolia API — no key needed for basic queries
+        const url = `https://api-sepolia.etherscan.io/api?module=account&action=tokentx` +
+          `&contractaddress=${CONTRACT_ADDRESS}&address=${address}&sort=desc&offset=10`;
+
+        const res  = await fetch(url);
+        const data = await res.json();
+
+        if (data.status !== '1' || !data.result.length) {
+          txList.innerHTML = '<div style="font-size:0.72rem;color:#555;">No TKT transfers found for this address.</div>';
+          return;
+        }
+
+        txList.innerHTML = '';
+        data.result.slice(0, 10).forEach(tx => {
+          const isIn   = tx.to.toLowerCase() === address.toLowerCase();
+          const date   = new Date(parseInt(tx.timeStamp) * 1000).toLocaleDateString();
+          const hash   = tx.hash.slice(0,8) + '…' + tx.hash.slice(-6);
+          const amount = tx.value;
+
+          const row = document.createElement('div');
+          row.className = 'tx-row';
+          row.innerHTML = `
+            <div class="tx-type ${isIn ? 'in' : 'out'}">
+              ${isIn ? '↓ Received' : '↑ Sent'} ${amount} TKT
+              <div style="font-size:0.62rem;color:#444;">${date}</div>
+            </div>
+            <a class="tx-hash" href="https://sepolia.etherscan.io/tx/${tx.hash}" target="_blank">${hash}</a>
+            <div class="tx-amount">${isIn ? '+' : '-'}${amount}</div>
+          `;
+          txList.appendChild(row);
+        });
+
+      } catch {
+        txList.innerHTML = '<div style="font-size:0.72rem;color:#555;">Could not load transfer history.</div>';
+      }
+    }
+
+    // ── Alert helpers ──
+    function showAlert(el, type, msg) {
+      el.textContent   = msg;
+      el.className     = 'alert alert-' + type;
+      el.style.display = 'block';
+    }
+
+    function hideAlert(el) { el.style.display = 'none'; }
+
+    // ── MetaMask ──
+    async function connectWallet() {
+      if (!window.ethereum) { alert('MetaMask not detected.'); return; }
+      try {
+        const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+        updateWalletUI(accounts[0]);
+      } catch (err) { console.error(err); }
+    }
+
+    function updateWalletUI(address) {
+      const short = address.slice(0,6) + '...' + address.slice(-4);
+      document.getElementById('wallet-status').textContent = 'Connected: ' + short;
+      document.getElementById('wallet-status').classList.add('connected');
+      document.getElementById('connect-btn').textContent = short;
+      document.getElementById('connect-btn').classList.add('connected');
+      sessionStorage.setItem('connectedWallet', address);
+    }
+
+    window.addEventListener('load', async () => {
+      if (window.ethereum) {
+        const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+        if (accounts.length > 0) updateWalletUI(accounts[0]);
+      }
+    });
+
+    // Allow pressing Enter to search
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('lookup-address').addEventListener('keydown', e => {
+        if (e.key === 'Enter') lookupBalance();
+      });
+    });
+
+  </script>
+</body>
+</html>

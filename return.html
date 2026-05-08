@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BlockTix — Return Ticket</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: monospace;
+      background: #0f0f0f;
+      color: #e0e0e0;
+      min-height: 100vh;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 2rem;
+      border-bottom: 1px solid #2a2a2a;
+      background: #0f0f0f;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .nav-logo { font-size: 1rem; font-weight: bold; color: #fff; text-decoration: none; }
+    .nav-links { display: flex; gap: 0.25rem; list-style: none; }
+    .nav-links a {
+      font-size: 0.75rem; color: #888; text-decoration: none;
+      padding: 0.4rem 0.8rem; border-radius: 3px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-links a:hover { background: #1e1e1e; color: #e0e0e0; }
+    .nav-links a.active { color: #e0e0e0; background: #1e1e1e; }
+
+    .status-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.6rem 2rem; background: #161616;
+      border-bottom: 1px solid #2a2a2a; font-size: 0.72rem; color: #666;
+    }
+    .status-bar .left { display: flex; align-items: center; gap: 1rem; }
+    #network-badge {
+      background: #1a2a1a; color: #4caf50; border: 1px solid #2d4a2d;
+      padding: 0.2rem 0.6rem; border-radius: 3px; font-size: 0.65rem;
+    }
+    #wallet-status { color: #888; }
+    #wallet-status.connected { color: #4caf50; }
+    #connect-btn {
+      font-family: monospace; font-size: 0.72rem; background: #1e1e1e;
+      color: #e0e0e0; border: 1px solid #333; padding: 0.35rem 0.8rem;
+      cursor: pointer; border-radius: 3px; transition: border-color 0.15s;
+    }
+    #connect-btn:hover { border-color: #4caf50; color: #4caf50; }
+    #connect-btn.connected { border-color: #4caf50; color: #4caf50; }
+
+    main { max-width: 700px; margin: 3rem auto; padding: 0 2rem; }
+    h1 { font-size: 1.1rem; color: #fff; margin-bottom: 0.3rem; }
+    .subtitle { font-size: 0.75rem; color: #666; margin-bottom: 2rem; }
+
+    /* ── PANELS ── */
+    .panel {
+      border: 1px solid #2a2a2a; border-radius: 3px;
+      overflow: hidden; margin-bottom: 1.5rem;
+    }
+    .panel-header {
+      background: #161616; padding: 0.6rem 1rem; font-size: 0.7rem;
+      color: #888; border-bottom: 1px solid #2a2a2a;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .panel-body { padding: 1.25rem; }
+
+    /* ── SUMMARY GRID ── */
+    .summary-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 1px; background: #2a2a2a;
+      border: 1px solid #2a2a2a; border-radius: 3px;
+      overflow: hidden; margin-bottom: 1.5rem;
+    }
+    .summary-cell { background: #0f0f0f; padding: 1rem 1.25rem; }
+    .summary-label {
+      font-size: 0.62rem; color: #555;
+      text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.4rem;
+    }
+    .summary-value { font-size: 1rem; color: #fff; }
+    .summary-value.green  { color: #4caf50; }
+    .summary-value.yellow { color: #f0c040; }
+    .summary-value.red    { color: #f44336; }
+
+    /* ── READONLY FIELD ── */
+    label {
+      display: block; font-size: 0.65rem; color: #666;
+      text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.3rem;
+    }
+    .field { margin-bottom: 1rem; }
+    .readonly-field {
+      background: #161616; border: 1px solid #2a2a2a; border-radius: 3px;
+      padding: 0.6rem 0.8rem; font-size: 0.78rem; color: #888;
+      display: flex; justify-content: space-between; align-items: center;
+      word-break: break-all;
+    }
+    .readonly-field .val { color: #e0e0e0; text-align: right; max-width: 70%; }
+
+    /* ── ORDER BOX ── */
+    .order-box {
+      border: 1px solid #2a2a2a; border-radius: 3px;
+      overflow: hidden; margin-bottom: 1.25rem;
+    }
+    .order-row {
+      display: flex; justify-content: space-between;
+      padding: 0.65rem 1rem; font-size: 0.75rem;
+      border-bottom: 1px solid #1e1e1e;
+    }
+    .order-row:last-child { border-bottom: none; }
+    .order-row .key { color: #666; }
+    .order-row .val { color: #e0e0e0; }
+    .order-row.total { background: #161616; }
+    .order-row.total .key { color: #aaa; }
+    .order-row.total .val { color: #f44336; font-size: 0.85rem; }
+
+    /* ── BUTTONS ── */
+    .btn {
+      font-family: monospace; font-size: 0.78rem;
+      padding: 0.7rem 1.5rem; border-radius: 3px;
+      cursor: pointer; border: 1px solid transparent;
+      transition: opacity 0.15s, border-color 0.15s, background 0.15s;
+    }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-danger {
+      background: #f44336; color: #fff; border-color: #f44336; width: 100%;
+    }
+    .btn-danger:hover:not(:disabled) { opacity: 0.85; }
+    .btn-secondary {
+      background: transparent; color: #e0e0e0;
+      border-color: #333; width: auto;
+    }
+    .btn-secondary:hover:not(:disabled) { border-color: #888; }
+
+    /* ── NOT CONNECTED ── */
+    #not-connected-warning {
+      background: #1a1500; border: 1px solid #3a3000;
+      border-radius: 3px; padding: 1rem 1.25rem;
+      font-size: 0.78rem; color: #f0c040;
+      margin-bottom: 1.5rem; display: none; line-height: 1.6;
+    }
+
+    /* ── NO TICKET WARNING ── */
+    #no-ticket-warning {
+      background: #1a0d0d; border: 1px solid #4a2d2d;
+      border-radius: 3px; padding: 1rem 1.25rem;
+      font-size: 0.78rem; color: #f44336;
+      margin-bottom: 1.5rem; display: none; line-height: 1.6;
+    }
+
+    /* ── WRONG NETWORK ── */
+    #wrong-network {
+      background: #1a0d0d; border: 1px solid #4a2d2d; border-radius: 3px;
+      padding: 0.75rem 1rem; font-size: 0.72rem; color: #f44336;
+      margin-bottom: 1.5rem; display: none;
+    }
+
+    /* ── RETURN FORM ── */
+    #return-form { display: none; }
+
+    /* ── CONFIRM MODAL ── */
+    #confirm-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.75); z-index: 50;
+      align-items: center; justify-content: center;
+    }
+    #confirm-overlay.show { display: flex; }
+
+    #confirm-modal {
+      background: #161616; border: 1px solid #2a2a2a;
+      border-radius: 3px; padding: 1.5rem; max-width: 420px; width: 90%;
+    }
+
+    .modal-title { font-size: 0.9rem; color: #fff; margin-bottom: 0.5rem; }
+    .modal-body  { font-size: 0.75rem; color: #888; line-height: 1.6; margin-bottom: 1.25rem; }
+    .modal-body strong { color: #f44336; }
+
+    .modal-actions { display: flex; gap: 0.75rem; }
+
+    .btn-confirm-yes {
+      font-family: monospace; font-size: 0.75rem;
+      background: #f44336; color: #fff; border: 1px solid #f44336;
+      padding: 0.6rem 1.25rem; border-radius: 3px; cursor: pointer;
+      transition: opacity 0.15s; flex: 1;
+    }
+    .btn-confirm-yes:hover { opacity: 0.85; }
+
+    .btn-confirm-no {
+      font-family: monospace; font-size: 0.75rem;
+      background: transparent; color: #888; border: 1px solid #333;
+      padding: 0.6rem 1.25rem; border-radius: 3px; cursor: pointer;
+      transition: border-color 0.15s; flex: 1;
+    }
+    .btn-confirm-no:hover { border-color: #888; color: #e0e0e0; }
+
+    /* ── TX STEPS ── */
+    #tx-status { display: none; margin-top: 1.5rem; }
+
+    .tx-step {
+      display: flex; align-items: flex-start; gap: 0.75rem;
+      padding: 0.75rem 0; border-bottom: 1px solid #1e1e1e;
+      font-size: 0.75rem;
+    }
+    .tx-step:last-child { border-bottom: none; }
+
+    .step-indicator {
+      width: 18px; height: 18px; border-radius: 50%;
+      border: 1px solid #333; display: flex; align-items: center;
+      justify-content: center; font-size: 0.6rem; flex-shrink: 0; margin-top: 1px;
+    }
+    .step-indicator.pending { border-color: #f0c040; color: #f0c040; animation: spin 1s linear infinite; }
+    .step-indicator.done    { border-color: #4caf50; color: #4caf50; background: #0d1a0d; }
+    .step-indicator.failed  { border-color: #f44336; color: #f44336; }
+    .step-indicator.waiting { border-color: #333; color: #444; }
+
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    .step-label  { color: #e0e0e0; margin-bottom: 0.2rem; }
+    .step-detail { font-size: 0.65rem; color: #555; }
+    .step-detail a { color: #4caf50; text-decoration: none; }
+    .step-detail a:hover { text-decoration: underline; }
+
+    /* ── SUCCESS ── */
+    #success-box {
+      display: none;
+      background: #0d1a0d; border: 1px solid #2d4a2d;
+      border-radius: 3px; padding: 1.25rem; margin-top: 1.5rem;
+    }
+    .success-title { font-size: 0.9rem; color: #4caf50; margin-bottom: 0.75rem; }
+    .success-row {
+      display: flex; justify-content: space-between;
+      font-size: 0.72rem; padding: 0.4rem 0;
+      border-bottom: 1px solid #1a2a1a;
+    }
+    .success-row:last-child { border-bottom: none; }
+    .success-row .key { color: #555; }
+    .success-row .val { color: #e0e0e0; word-break: break-all; text-align: right; max-width: 60%; }
+    .success-row .val a { color: #4caf50; text-decoration: none; }
+    .success-row .val a:hover { text-decoration: underline; }
+
+    /* ── ALERT ── */
+    .alert {
+      padding: 0.6rem 0.8rem; border-radius: 3px;
+      font-size: 0.72rem; margin-top: 0.75rem; display: none;
+    }
+    .alert-error { background: #1a0d0d; border: 1px solid #4a2d2d; color: #f44336; }
+
+    footer {
+      max-width: 700px; margin: 0 auto; padding: 1.5rem 2rem;
+      border-top: 1px solid #2a2a2a;
+      display: flex; justify-content: space-between;
+      font-size: 0.65rem; color: #444;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CONFIRM MODAL -->
+  <div id="confirm-overlay">
+    <div id="confirm-modal">
+      <div class="modal-title">Confirm Ticket Return</div>
+      <div class="modal-body">
+        You are about to transfer <strong>1 TKT</strong> back to the vendor address.
+        <br><br>
+        This action is <strong>irreversible</strong> on the blockchain.
+        The ticket will be removed from your wallet permanently.
+        <br><br>
+        Vendor: <span id="modal-vendor" style="color:#888; font-size:0.7rem;"></span>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-confirm-no"  onclick="closeModal()">Cancel</button>
+        <button class="btn-confirm-yes" onclick="confirmReturn()">Return Ticket</button>
+      </div>
+    </div>
+  </div>
+
+  <nav>
+    <a class="nav-logo" href="index.html">BlockTix</a>
+    <ul class="nav-links">
+      <li><a href="wallet.html">Wallet</a></li>
+      <li><a href="balance.html">Balance</a></li>
+      <li><a href="buy.html">Buy Ticket</a></li>
+      <li><a href="return.html" class="active">Return Ticket</a></li>
+    </ul>
+  </nav>
+
+  <div class="status-bar">
+    <div class="left">
+      <span id="network-badge">Sepolia Testnet</span>
+      <span id="wallet-status">Not connected</span>
+    </div>
+    <button id="connect-btn" onclick="connectWallet()">Connect MetaMask</button>
+  </div>
+
+  <main>
+    <h1>Return Ticket</h1>
+    <p class="subtitle">Transfer your TKT token back to the vendor address on-chain.</p>
+
+    <!-- Wrong network -->
+    <div id="wrong-network">
+      ⚠ Wrong network. Please switch MetaMask to <strong>Sepolia Testnet</strong>.
+      <button onclick="switchToSepolia()" style="font-family:monospace;font-size:0.7rem;background:transparent;color:#f44336;border:1px solid #f44336;padding:0.2rem 0.6rem;border-radius:3px;cursor:pointer;margin-left:0.75rem;">Switch Network</button>
+    </div>
+
+    <!-- Wallet summary -->
+    <div class="summary-grid">
+      <div class="summary-cell">
+        <div class="summary-label">Your TKT Balance</div>
+        <div class="summary-value" id="s-tkt">—</div>
+      </div>
+      <div class="summary-cell">
+        <div class="summary-label">Your SETH Balance</div>
+        <div class="summary-value green" id="s-seth">—</div>
+      </div>
+      <div class="summary-cell">
+        <div class="summary-label">Vendor Address</div>
+        <div class="summary-value yellow" id="s-vendor" style="font-size:0.72rem;">Loading…</div>
+      </div>
+    </div>
+
+    <!-- Not connected -->
+    <div id="not-connected-warning">
+      ⚠ Connect MetaMask to return a ticket.
+      <br><br>
+      <button class="btn-secondary btn" style="width:auto;" onclick="connectWallet()">Connect MetaMask</button>
+    </div>
+
+    <!-- No ticket held -->
+    <div id="no-ticket-warning">
+      ✗ Your wallet does not hold any TKT tokens. There is nothing to return.
+      <br><br>
+      <a href="buy.html" style="color:#f44336; font-size:0.72rem;">← Buy a ticket first</a>
+    </div>
+
+    <!-- Return form -->
+    <div id="return-form">
+      <div class="panel">
+        <div class="panel-header">Return Details</div>
+        <div class="panel-body">
+
+          <div class="field">
+            <label>From (Your Wallet)</label>
+            <div class="readonly-field">
+              <span>Address</span>
+              <span class="val" id="from-address">—</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>To (Vendor Address)</label>
+            <div class="readonly-field">
+              <span>Vendor</span>
+              <span class="val" id="to-address">—</span>
+            </div>
+          </div>
+
+          <div class="order-box">
+            <div class="order-row">
+              <span class="key">Returning</span>
+              <span class="val">1× TicketToken (TKT)</span>
+            </div>
+            <div class="order-row">
+              <span class="key">Remaining After Return</span>
+              <span class="val" id="after-balance">—</span>
+            </div>
+            <div class="order-row">
+              <span class="key">Gas Estimate</span>
+              <span class="val">~0.0001 SETH</span>
+            </div>
+            <div class="order-row total">
+              <span class="key">You Receive</span>
+              <span class="val">0 SETH (no refund)</span>
+            </div>
+          </div>
+
+          <div id="return-alert" class="alert"></div>
+
+          <button class="btn btn-danger" id="return-btn" onclick="openModal()">
+            Return Ticket →
+          </button>
+          <div style="font-size:0.65rem; color:#444; margin-top:0.6rem;">
+            A confirmation prompt will appear before the transaction is sent.
+          </div>
+
+        </div>
+      </div>
+
+      <!-- TX Progress -->
+      <div id="tx-status">
+        <div class="panel">
+          <div class="panel-header">Transaction Status</div>
+          <div class="panel-body">
+
+            <div class="tx-step">
+              <div class="step-indicator waiting" id="step1-icon">1</div>
+              <div class="step-body">
+                <div class="step-label">MetaMask Confirmation</div>
+                <div class="step-detail" id="step1-detail">Waiting for your approval in MetaMask.</div>
+              </div>
+            </div>
+
+            <div class="tx-step">
+              <div class="step-indicator waiting" id="step2-icon">2</div>
+              <div class="step-body">
+                <div class="step-label">Transaction Submitted</div>
+                <div class="step-detail" id="step2-detail">Transaction will appear on Sepolia.</div>
+              </div>
+            </div>
+
+            <div class="tx-step">
+              <div class="step-indicator waiting" id="step3-icon">3</div>
+              <div class="step-body">
+                <div class="step-label">Transaction Confirmed</div>
+                <div class="step-detail" id="step3-detail">Waiting for block confirmation.</div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- Success -->
+      <div id="success-box">
+        <div class="success-title">✓ Ticket returned successfully</div>
+        <div class="success-row">
+          <span class="key">Transaction Hash</span>
+          <span class="val" id="suc-hash">—</span>
+        </div>
+        <div class="success-row">
+          <span class="key">Block</span>
+          <span class="val" id="suc-block">—</span>
+        </div>
+        <div class="success-row">
+          <span class="key">Gas Used</span>
+          <span class="val" id="suc-gas">—</span>
+        </div>
+        <div class="success-row">
+          <span class="key">Remaining TKT</span>
+          <span class="val" id="suc-tkt">—</span>
+        </div>
+        <div style="margin-top:1rem; display:flex; gap:0.75rem; flex-wrap:wrap;">
+          <a href="balance.html" class="btn btn-secondary" style="text-decoration:none; text-align:center;">View Balance →</a>
+          <a href="buy.html"     class="btn btn-secondary" style="text-decoration:none; text-align:center;">Buy Again →</a>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer>
+    <span>BlockTix · Return Ticket</span>
+    <span>Sepolia Testnet</span>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+  <script src="contract.js"></script>
+  <script>
+
+    const SEPOLIA_RPC      = 'https://ethereum-sepolia-rpc.publicnode.com';
+    const SEPOLIA_CHAIN_ID = '0xaa36a7';
+
+    let provider, signer, contract;
+    let connectedAddress = null;
+    let vendorAddress    = null;
+    let currentTktBalance = 0n;
+
+    // ── On load ──
+    window.addEventListener('load', async () => {
+      await loadVendorAddress();
+
+      if (window.ethereum) {
+        const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+        if (accounts.length > 0) await onConnected(accounts[0]);
+
+        window.ethereum.on('accountsChanged', async accs => {
+          if (accs.length > 0) await onConnected(accs[0]);
+          else onDisconnected();
+        });
+
+        window.ethereum.on('chainChanged', () => window.location.reload());
+      } else {
+        document.getElementById('not-connected-warning').style.display = 'block';
+      }
+    });
+
+    // ── Load vendor address from contract (read-only) ──
+    async function loadVendorAddress() {
+      try {
+        const readProvider = new ethers.JsonRpcProvider(SEPOLIA_RPC);
+        const readContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, readProvider);
+        vendorAddress = await readContract.vendor();
+
+        const short = vendorAddress.slice(0,8) + '…' + vendorAddress.slice(-6);
+        document.getElementById('s-vendor').textContent  = short;
+        document.getElementById('to-address').textContent = vendorAddress;
+        document.getElementById('modal-vendor').textContent = vendorAddress;
+      } catch (err) {
+        console.error('Could not load vendor address:', err);
+        document.getElementById('s-vendor').textContent = 'Error';
+      }
+    }
+
+    // ── On wallet connected ──
+    async function onConnected(address) {
+      connectedAddress = address;
+      updateWalletUI(address);
+
+      // Check network
+      const chainId = await window.ethereum.request({ method: 'eth_chainId' });
+      if (chainId !== SEPOLIA_CHAIN_ID) {
+        document.getElementById('wrong-network').style.display       = 'block';
+        document.getElementById('not-connected-warning').style.display = 'none';
+        document.getElementById('return-form').style.display         = 'none';
+        return;
+      }
+
+      document.getElementById('wrong-network').style.display = 'none';
+
+      provider = new ethers.BrowserProvider(window.ethereum);
+      signer   = await provider.getSigner();
+      contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+
+      // Fetch balances
+      const readProvider = new ethers.JsonRpcProvider(SEPOLIA_RPC);
+      const readContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, readProvider);
+
+      const [sethBal, tktBal] = await Promise.all([
+        provider.getBalance(address),
+        readContract.balanceOf(address)
+      ]);
+
+      currentTktBalance = tktBal;
+      const sethFmt = parseFloat(ethers.formatEther(sethBal)).toFixed(4);
+
+      document.getElementById('s-tkt').textContent  = tktBal.toString() + ' TKT';
+      document.getElementById('s-tkt').className    = 'summary-value ' + (tktBal > 0n ? 'green' : 'red');
+      document.getElementById('s-seth').textContent = sethFmt + ' SETH';
+
+      const short = address.slice(0,6) + '...' + address.slice(-4);
+      document.getElementById('from-address').textContent = short;
+      document.getElementById('after-balance').textContent =
+        Math.max(0, Number(tktBal) - 1) + ' TKT';
+
+      document.getElementById('not-connected-warning').style.display = 'none';
+
+      // Show form or no-ticket warning
+      if (tktBal === 0n) {
+        document.getElementById('no-ticket-warning').style.display = 'block';
+        document.getElementById('return-form').style.display       = 'none';
+      } else {
+        document.getElementById('no-ticket-warning').style.display = 'none';
+        document.getElementById('return-form').style.display       = 'block';
+      }
+    }
+
+    function onDisconnected() {
+      connectedAddress = null;
+      document.getElementById('return-form').style.display         = 'none';
+      document.getElementById('no-ticket-warning').style.display   = 'none';
+      document.getElementById('not-connected-warning').style.display = 'block';
+      document.getElementById('s-tkt').textContent  = '—';
+      document.getElementById('s-seth').textContent = '—';
+      updateWalletUIDisconnected();
+    }
+
+    // ── Modal ──
+    function openModal() {
+      document.getElementById('confirm-overlay').classList.add('show');
+    }
+
+    function closeModal() {
+      document.getElementById('confirm-overlay').classList.remove('show');
+    }
+
+    // Close modal on overlay click
+    document.getElementById('confirm-overlay').addEventListener('click', e => {
+      if (e.target === document.getElementById('confirm-overlay')) closeModal();
+    });
+
+    // ── Return ticket ──
+    async function confirmReturn() {
+      closeModal();
+
+      if (!contract) return;
+
+      const alertEl = document.getElementById('return-alert');
+      hideAlert(alertEl);
+      document.getElementById('return-btn').disabled        = true;
+      document.getElementById('tx-status').style.display   = 'block';
+      document.getElementById('success-box').style.display = 'none';
+
+      setStep(1, 'pending', 'Waiting for your approval in MetaMask…');
+
+      try {
+        const tx = await contract.returnTicket();
+
+        setStep(1, 'done',    'Approved.');
+        setStep(2, 'pending', `Submitted. <a href="https://sepolia.etherscan.io/tx/${tx.hash}" target="_blank">View on Etherscan →</a>`);
+        setStep(3, 'pending', 'Waiting for block confirmation…');
+
+        const receipt = await tx.wait(1);
+
+        setStep(2, 'done', `Included in block ${receipt.blockNumber}.`);
+        setStep(3, 'done', `Confirmed. Gas used: ${receipt.gasUsed.toString()}`);
+
+        // Fetch new TKT balance
+        const readProvider = new ethers.JsonRpcProvider(SEPOLIA_RPC);
+        const readContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, readProvider);
+        const newTkt = await readContract.balanceOf(connectedAddress);
+
+        // Populate success box
+        const hashShort = tx.hash.slice(0,10) + '…' + tx.hash.slice(-8);
+        document.getElementById('suc-hash').innerHTML =
+          `<a href="https://sepolia.etherscan.io/tx/${tx.hash}" target="_blank">${hashShort}</a>`;
+        document.getElementById('suc-block').textContent = receipt.blockNumber.toString();
+        document.getElementById('suc-gas').textContent   = receipt.gasUsed.toString() + ' units';
+        document.getElementById('suc-tkt').textContent   = newTkt.toString() + ' TKT';
+
+        document.getElementById('success-box').style.display = 'block';
+
+        // Update summary
+        document.getElementById('s-tkt').textContent = newTkt.toString() + ' TKT';
+        document.getElementById('s-tkt').className   = 'summary-value ' + (newTkt > 0n ? 'green' : 'red');
+
+      } catch (err) {
+        if (err.code === 4001 || err.code === 'ACTION_REJECTED') {
+          setStep(1, 'failed', 'Transaction rejected in MetaMask.');
+          showAlert(alertEl, 'error', 'Transaction cancelled.');
+        } else {
+          setStep(1, 'failed', 'Error.');
+          const msg = err.reason || err.message || 'Unknown error.';
+          showAlert(alertEl, 'error', 'Transaction failed: ' + msg);
+        }
+        document.getElementById('return-btn').disabled = false;
+      }
+    }
+
+    // ── Step helper ──
+    function setStep(num, state, detail) {
+      const icon  = document.getElementById('step' + num + '-icon');
+      const detEl = document.getElementById('step' + num + '-detail');
+      icon.className   = 'step-indicator ' + state;
+      icon.textContent = state === 'done' ? '✓' : state === 'failed' ? '✗' : state === 'pending' ? '◌' : num;
+      detEl.innerHTML  = detail;
+    }
+
+    // ── Switch network ──
+    async function switchToSepolia() {
+      try {
+        await window.ethereum.request({
+          method: 'wallet_switchEthereumChain',
+          params: [{ chainId: SEPOLIA_CHAIN_ID }]
+        });
+      } catch (err) {
+        if (err.code === 4902) {
+          await window.ethereum.request({
+            method: 'wallet_addEthereumChain',
+            params: [{
+              chainId: SEPOLIA_CHAIN_ID,
+              chainName: 'Sepolia Testnet',
+              nativeCurrency: { name: 'SepoliaETH', symbol: 'SETH', decimals: 18 },
+              rpcUrls: ['https://rpc.sepolia.org'],
+              blockExplorerUrls: ['https://sepolia.etherscan.io']
+            }]
+          });
+        }
+      }
+    }
+
+    // ── MetaMask ──
+    async function connectWallet() {
+      if (!window.ethereum) { alert('MetaMask not detected.'); return; }
+      try {
+        const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+        await onConnected(accounts[0]);
+      } catch (err) { console.error(err); }
+    }
+
+    function updateWalletUI(address) {
+      const short = address.slice(0,6) + '...' + address.slice(-4);
+      document.getElementById('wallet-status').textContent = 'Connected: ' + short;
+      document.getElementById('wallet-status').classList.add('connected');
+      document.getElementById('connect-btn').textContent = short;
+      document.getElementById('connect-btn').classList.add('connected');
+      sessionStorage.setItem('connectedWallet', address);
+    }
+
+    function updateWalletUIDisconnected() {
+      document.getElementById('wallet-status').textContent = 'Not connected';
+      document.getElementById('wallet-status').classList.remove('connected');
+      document.getElementById('connect-btn').textContent = 'Connect MetaMask';
+      document.getElementById('connect-btn').classList.remove('connected');
+    }
+
+    function showAlert(el, type, msg) {
+      el.textContent = msg; el.className = 'alert alert-' + type; el.style.display = 'block';
+    }
+
+    function hideAlert(el) { el.style.display = 'none'; }
+
+  </script>
+</body>
+</html>
